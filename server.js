@@ -31,7 +31,7 @@ app.post('/api/orders',auth,wrap(async(q,r)=>{const b=await Book.findById(q.body
  if(!b)return r.status(404).json({error:'বই পাওয়া যায়নি'});
  if(!q.body.trxId)return r.status(400).json({error:'TrxID দাও'});
  if(await Order.findOne({user:q.user.id,book:b._id,status:{$ne:'rejected'}}))return r.status(400).json({error:'এই বইয়ের অর্ডার আগেই আছে'});
- await Order.create({user:q.user.id,book:b._id,amount:b.price,method:q.body.method,trxId:q.body.trxId});r.json({ok:true})}));
+ await Order.create({user:q.user.id,book:b._id,amount:b.price,method:q.body.method,trxId:q.body.trxId,status:b.price===0?'approved':'pending'});r.json({ok:true})}));
 app.get('/api/my-orders',auth,wrap(async(q,r)=>r.json(await Order.find({user:q.user.id}).populate('book','title cover').sort('-createdAt'))));
 app.get('/api/download/:bookId',auth,wrap(async(q,r)=>{
  if(q.user.role!=='admin'&&!await Order.findOne({user:q.user.id,book:q.params.bookId,status:'approved'}))return r.status(403).json({error:'কেনা হয়নি'});
