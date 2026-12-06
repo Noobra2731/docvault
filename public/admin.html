@@ -1,0 +1,26 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - DocVault</title><script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-[#0b0f14] text-slate-200 p-4 md:p-8"><div class="max-w-5xl mx-auto">
+<div class="flex justify-between mb-6"><h1 class="text-2xl font-bold text-emerald-400">Admin Panel</h1><a href="/" class="underline text-sm">← Site</a></div>
+<div id="stats" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8"></div>
+<h2 class="text-xl font-bold mb-3">Orders</h2><div id="orders" class="space-y-2 mb-10"></div>
+<h2 class="text-xl font-bold mb-3">Add Book</h2>
+<form id="f" class="grid md:grid-cols-2 gap-3 bg-white/5 p-4 rounded-xl mb-10">
+ <input name="title" placeholder="Title" required class="i"><input name="author" placeholder="Author" class="i"><input name="category" placeholder="Category" class="i"><input name="price" type="number" placeholder="Price (৳)" required class="i">
+ <textarea name="description" placeholder="Description" class="i md:col-span-2"></textarea>
+ <label class="text-sm">Cover image<input name="cover" type="file" accept="image/*" class="block mt-1"></label><label class="text-sm">PDF (max 15MB)<input name="pdf" type="file" accept="application/pdf" required class="block mt-1"></label>
+ <button class="md:col-span-2 bg-emerald-400 text-black font-semibold py-2 rounded-lg">Upload Book</button></form>
+<h2 class="text-xl font-bold mb-3">Books</h2><div id="books" class="space-y-2"></div></div>
+<style>.i{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:8px;padding:8px 12px}</style>
+<script src="app.js"></script><script>
+if(!me()||me().role!=='admin')location='/';
+async function load(){const s=await api('/admin/stats');
+ $('#stats').innerHTML=[['Books',s.books],['Users',s.users],['Pending',s.pending],['Sold',s.orders],['Revenue','৳'+s.revenue]].map(([a,b])=>`<div class="bg-white/5 rounded-xl p-4"><p class="text-xs text-slate-400">${a}</p><p class="text-xl font-bold text-emerald-400">${b}</p></div>`).join('');
+ const o=await api('/admin/orders');
+ $('#orders').innerHTML=o.map(x=>`<div class="bg-white/5 rounded-lg p-3 flex flex-wrap justify-between gap-2 items-center"><div><b>${esc(x.book?.title)}</b> — ৳${x.amount}<br><span class="text-xs text-slate-400">${esc(x.user?.name)} (${esc(x.user?.email)}) • ${esc(x.method)} • TrxID: ${esc(x.trxId)}</span></div><div class="flex gap-2 items-center"><span class="text-xs">${x.status}</span>${x.status==='pending'?`<button onclick="set('${x._id}','approved')" class="bg-emerald-400 text-black px-3 py-1 rounded">Approve</button><button onclick="set('${x._id}','rejected')" class="bg-red-400 text-black px-3 py-1 rounded">Reject</button>`:''}</div></div>`).join('')||'<p class="text-slate-400">No orders</p>';
+ const b=await api('/books');
+ $('#books').innerHTML=b.map(x=>`<div class="bg-white/5 rounded-lg p-3 flex justify-between"><span>${esc(x.title)} — ৳${x.price}</span><button onclick="del('${x._id}')" class="text-red-400">Delete</button></div>`).join('')}
+async function set(id,status){await api('/admin/orders/'+id,{method:'PATCH',body:{status}});load()}
+async function del(id){if(confirm('Delete?')){await api('/admin/books/'+id,{method:'DELETE'});load()}}
+$('#f').onsubmit=async e=>{e.preventDefault();try{await api('/admin/books',{method:'POST',body:new FormData(e.target)});e.target.reset();toast('Uploaded');load()}catch(x){toast(x.message,1)}};
+load();
+</script></body></html>

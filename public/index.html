@@ -1,0 +1,33 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DocVault</title>
+<script src="https://cdn.tailwindcss.com"></script></head>
+<body class="bg-[#0b0f14] text-slate-200 min-h-screen">
+<nav class="flex items-center justify-between px-6 py-4 border-b border-white/10 sticky top-0 bg-[#0b0f14]/90 backdrop-blur z-40">
+ <a href="/" class="font-bold text-xl text-emerald-400">DocVault</a><div id="nav" class="flex gap-4 items-center text-sm"></div></nav>
+<header class="text-center py-20 px-4"><h1 class="text-4xl md:text-6xl font-bold">Premium Digital<br><span class="text-emerald-400">Knowledge Store</span></h1>
+ <p class="text-slate-400 mt-4">সেরা PDF বই ও কোর্স এক জায়গায়</p>
+ <a href="#grid" class="inline-block mt-6 bg-emerald-400 text-black font-semibold px-6 py-3 rounded-lg">Browse Collections</a>
+ <div class="flex justify-center gap-10 mt-12"><div><b class="text-2xl text-emerald-400" id="s1">0</b><p class="text-xs text-slate-400">Books</p></div><div><b class="text-2xl text-emerald-400">50K+</b><p class="text-xs text-slate-400">Readers</p></div><div><b class="text-2xl text-emerald-400">300+</b><p class="text-xs text-slate-400">Authors</p></div></div></header>
+<main id="grid" class="max-w-6xl mx-auto px-4 pb-20">
+ <h2 class="text-3xl font-bold text-center mb-6">Explore <span class="text-emerald-400">Collections</span></h2>
+ <div class="flex gap-3 mb-6 flex-wrap"><input id="q" placeholder="বই খোঁজো..." class="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-lg px-4 py-2"><select id="cat" class="bg-[#161b22] border border-white/10 rounded-lg px-3"><option value="">All</option></select></div>
+ <div id="books" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
+ <section id="lib" class="mt-16 hidden"><h2 class="text-2xl font-bold mb-4">My Library</h2><div id="orders" class="space-y-2"></div></section></main>
+<div id="modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onclick="if(event.target===this)this.classList.add('hidden')"><div id="mbox" class="bg-[#161b22] border border-white/10 rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-auto"></div></div>
+<script src="app.js"></script><script>
+let books=[],cfg={};const inp='w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 mb-3',btn='w-full bg-emerald-400 text-black font-semibold py-2 rounded-lg';
+const open=h=>{$('#mbox').innerHTML=h;$('#modal').classList.remove('hidden')},close=()=>$('#modal').classList.add('hidden');
+function nav(){const u=me();$('#nav').innerHTML=u?`<a href="#lib" class="hover:text-emerald-400">My Library</a>${u.role==='admin'?'<a href="admin.html" class="hover:text-emerald-400">Admin</a>':''}<span class="text-slate-400">${esc(u.name)}</span><button onclick="localStorage.removeItem('t');location.reload()">Logout</button>`:`<button onclick="authBox()" class="bg-emerald-400 text-black px-4 py-1.5 rounded-lg font-semibold">Login</button>`}
+async function load(){books=await api('/books?q='+encodeURIComponent($('#q').value)+'&category='+encodeURIComponent($('#cat').value));
+ $('#s1').textContent=books.length;
+ if($('#cat').options.length===1)[...new Set(books.map(b=>b.category).filter(Boolean))].forEach(c=>$('#cat').add(new Option(c,c)));
+ $('#books').innerHTML=books.map((b,i)=>`<div onclick="detail(${i})" class="cursor-pointer bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-emerald-400/60"><div class="aspect-[3/4] bg-[#161b22]">${b.cover?`<img src="${b.cover}" class="w-full h-full object-cover">`:''}</div><div class="p-3"><p class="font-semibold text-sm line-clamp-2">${esc(b.title)}</p><p class="text-xs text-slate-400">${esc(b.author)}</p><p class="text-emerald-400 font-bold mt-1">৳${b.price}</p></div></div>`).join('')||'<p class="col-span-4 text-center text-slate-400">কোনো বই নেই</p>'}
+function detail(i){const b=books[i];open(`${b.cover?`<img src="${b.cover}" class="w-40 mx-auto rounded-lg mb-4">`:''}<h3 class="text-xl font-bold">${esc(b.title)}</h3><p class="text-slate-400 text-sm mb-2">${esc(b.author)} • ${esc(b.category)}</p><p class="text-sm mb-4">${esc(b.description)}</p><p class="text-emerald-400 text-2xl font-bold mb-4">৳${b.price}</p><button class="${btn}" onclick="buy(${i})">Buy Now</button>`)}
+function buy(i){if(!tok())return authBox();const b=books[i];
+ open(`<h3 class="text-lg font-bold mb-2">${esc(b.title)} — ৳${b.price}</h3><p class="text-sm text-slate-300 mb-3">${esc(cfg.pay)}<br>উপরের নাম্বারে Send Money করে TrxID দাও।</p><select id="m" class="${inp} bg-[#161b22]"><option>bKash</option><option>Nagad</option></select><input id="trx" placeholder="Transaction ID" class="${inp}"><button class="${btn}" onclick="order('${b._id}')">Submit Order</button>`)}
+async function order(id){try{await api('/orders',{method:'POST',body:{bookId:id,method:$('#m').value,trxId:$('#trx').value}});close();toast('অর্ডার হয়েছে! Admin approve করলে Library-তে পাবে');lib()}catch(e){toast(e.message,1)}}
+function authBox(reg){open(`<h3 class="text-lg font-bold mb-4">${reg?'Register':'Login'}</h3>${reg?`<input id="n" placeholder="নাম" class="${inp}">`:''}<input id="e" type="email" placeholder="Email" class="${inp}"><input id="p" type="password" placeholder="Password" class="${inp}"><button class="${btn}" onclick="doAuth(${!!reg})">${reg?'Register':'Login'}</button><p class="text-sm text-center mt-3 text-slate-400 cursor-pointer" onclick="authBox(${!reg})">${reg?'আগে থেকেই account আছে? Login':'নতুন? Register করো'}</p>`)}
+async function doAuth(reg){try{const d=await api(reg?'/register':'/login',{method:'POST',body:{name:$('#n')?.value,email:$('#e').value,password:$('#p').value}});localStorage.setItem('t',d.token);location.reload()}catch(e){toast(e.message,1)}}
+async function lib(){if(!tok())return;$('#lib').classList.remove('hidden');const o=await api('/my-orders');
+ $('#orders').innerHTML=o.map(x=>x.book?`<div class="flex justify-between items-center bg-white/5 rounded-lg p-3"><span>${esc(x.book.title)} <span class="text-xs ${x.status==='approved'?'text-emerald-400':x.status==='pending'?'text-yellow-400':'text-red-400'}">(${x.status})</span></span>${x.status==='approved'?`<button class="bg-emerald-400 text-black px-3 py-1 rounded" onclick="download('${x.book._id}','${esc(x.book.title).replace(/'/g,'')}')">Download</button>`:''}</div>`:'').join('')||'<p class="text-slate-400">এখনো কিছু কেনোনি</p>'}
+$('#q').oninput=load;$('#cat').onchange=load;nav();load();lib();api('/config').then(c=>cfg=c);
+</script></body></html>
