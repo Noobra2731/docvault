@@ -34,9 +34,16 @@ app.post('/api/orders',auth,wrap(async(q,r)=>{const b=await Book.findById(q.body
  await Order.create({user:q.user.id,book:b._id,amount:b.price,method:q.body.method,trxId:q.body.trxId,status:b.price===0?'approved':'pending'});r.json({ok:true})}));
 app.get('/api/my-orders',auth,wrap(async(q,r)=>r.json(await Order.find({user:q.user.id}).populate('book','title cover').sort('-createdAt'))));
 app.get('/api/download/:bookId',auth,wrap(async(q,r)=>{
- if(q.user.role!=='admin'&&!await Order.findOne({user:q.user.id,book:q.params.bookId,status:'approved'}))return r.status(403).json({error:'কেনা হয়নি'});
- const b=await Book.findById(q.params.bookId),f=b&&await File.findById(b.pdf);if(!f)return r.sendStatus(404);
+ const b=await Book.findById(q.params.bookId);if(!b)return r.sendStatus(404);
+ if(b.price===0&&q.user.role!=='admin')return r.status(403).json({error:'ফ্রি বই শুধু অনলাইনে পড়া যাবে'});
+ if(q.user.role!=='admin'&&!await Order.findOne({user:q.user.id,book:b._id,status:'approved'}))return r.status(403).json({error:'কেনা হয়নি'});
+ const f=await File.findById(b.pdf);if(!f)return r.sendStatus(404);
  r.set('Content-Type','application/pdf').send(f.data)}));
+app.get('/api/read/:bookId',auth,wrap(async(q,r)=>{
+ const b=await Book.findById(q.params.bookId);if(!b)return r.sendStatus(404);
+ if(b.price!==0&&q.user.role!=='admin'&&!await Order.findOne({user:q.user.id,book:b._id,status:'approved'}))return r.status(403).json({error:'কেনা হয়নি'});
+ const f=await File.findById(b.pdf);if(!f)return r.sendStatus(404);
+ r.set({'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store'}).send(f.data)}));
 
 app.get('/api/admin/stats',auth,admin,wrap(async(q,r)=>{const ok=await Order.find({status:'approved'});
  r.json({books:await Book.countDocuments(),users:await User.countDocuments(),pending:await Order.countDocuments({status:'pending'}),orders:ok.length,revenue:ok.reduce((s,o)=>s+o.amount,0)})}));
