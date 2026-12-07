@@ -1,0 +1,37 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Read — DocVault</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>#pages{overflow-x:auto;-webkit-user-select:none;user-select:none}.pg{margin:0 auto 18px;background:#fff;box-shadow:0 10px 30px -12px #14213d88;border-radius:3px;overflow:hidden;display:grid;place-items:center;color:#94a3b8}.pg canvas{display:block}.inv .pg canvas{filter:invert(.92) hue-rotate(180deg)}
+#tb{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 8px;box-shadow:0 16px 34px -14px #14213daa}
+@media print{body *{display:none!important}}</style></head>
+<body><main class="max-w-3xl mx-auto px-3 pt-28 pb-32"><div class="text-center mb-6"><h1 id="tt" class="text-2xl md:text-3xl"></h1><p id="au" class="text-slate-500"></p></div>
+<div id="pages"></div><p id="msg" class="text-center py-20 text-slate-500">লোড হচ্ছে…</p></main>
+<div id="tb"><button class="ib" id="pv" aria-label="Previous">‹</button><span id="pn" class="px-2 text-sm font-bold min-w-[64px] text-center">– / –</span><button class="ib" id="nx" aria-label="Next">›</button><span class="w-px h-5 bg-[var(--line)] mx-1"></span><button class="ib text-xl" id="zo">−</button><button class="ib text-xl" id="zi">+</button><button class="ib" id="iv" aria-label="Night read" title="Night read">◐</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="app.js"></script><script src="site.js"></script><script>
+const id=new URLSearchParams(location.search).get('id'),box=$('#pages'),msg=$('#msg');let pdf,z=1,N=0,pgs=[];
+if(!tok()||!id)location.href='/#login';
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const BW=()=>Math.min(box.clientWidth,820),io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)draw(+e.target.dataset.i)}),{rootMargin:'700px 0px'});
+async function draw(i){const w=pgs[i-1];if(w.dataset.z==z)return;w.dataset.z=z;const p=await pdf.getPage(i),b=p.getViewport({scale:1}),cw=BW()*z,d=Math.min(devicePixelRatio||1,2),vp=p.getViewport({scale:cw*d/b.width}),c=document.createElement('canvas');
+ c.width=vp.width;c.height=vp.height;c.style.width=cw+'px';c.style.height=vp.height/d+'px';w.dataset.r=b.height/b.width;w.style.width=cw+'px';w.style.height=vp.height/d+'px';w.replaceChildren(c);await p.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+function sizes(){pgs.forEach(w=>{w.style.width=BW()*z+'px';w.style.height=BW()*z*(+w.dataset.r||1.41)+'px'})}
+function relayout(){pgs.forEach(w=>{w.dataset.z='';io.unobserve(w);w.replaceChildren('…')});sizes();pgs.forEach(w=>io.observe(w))}
+function cur(){let best=1,bd=1e9;pgs.forEach((w,i)=>{const r=w.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-innerHeight/2);if(d<bd){bd=d;best=i+1}});return best}
+function go(n){n=Math.max(1,Math.min(N,n));pgs[n-1].scrollIntoView({behavior:'smooth',block:'start'})}
+(async()=>{try{const [bk,r]=await Promise.all([api('/books'),fetch('/api/read/'+id,{headers:{Authorization:'Bearer '+tok()}})]);
+ const b=bk.find(x=>x._id===id);if(b){$('#tt').textContent=b.title;$('#au').textContent=b.author;document.title=b.title+' — DocVault'}
+ if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'বইটি খোলা যাচ্ছে না')}
+ pdf=await pdfjsLib.getDocument({data:await r.arrayBuffer()}).promise;N=pdf.numPages;const p1=await pdf.getPage(1),v=p1.getViewport({scale:1});
+ for(let i=1;i<=N;i++){const w=document.createElement('div');w.className='pg';w.dataset.i=i;w.dataset.r=v.height/v.width;box.append(w)}
+ pgs=[...box.children];sizes();pgs.forEach(w=>io.observe(w));msg.remove();$('#pn').textContent='1 / '+N;
+ const sv=+(localStorage.getItem('pg_'+id)||1);if(sv>1)setTimeout(()=>pgs[sv-1]?.scrollIntoView(),400)}
+ catch(e){msg.textContent=e.message;msg.classList.add('text-red-500')}})();
+let tm;addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!N)return;const c=cur();$('#pn').textContent=c+' / '+N;try{localStorage.setItem('pg_'+id,c)}catch{}},120)});
+$('#pv').onclick=()=>go(cur()-1);$('#nx').onclick=()=>go(cur()+1);
+$('#zi').onclick=()=>{z=Math.min(2.5,+(z+.25).toFixed(2));relayout()};$('#zo').onclick=()=>{z=Math.max(.5,+(z-.25).toFixed(2));relayout()};
+$('#iv').onclick=()=>document.body.classList.toggle('inv');
+addEventListener('resize',()=>N&&relayout());
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#pages'))e.preventDefault()});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['s','p','u'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key==='ArrowRight')go(cur()+1);if(e.key==='ArrowLeft')go(cur()-1)});
+</script></body></html>
