@@ -8,7 +8,8 @@
 <div id="pages"></div><p id="msg" class="text-center py-20 text-slate-500">লোড হচ্ছে…</p></main>
 <div id="tb"><button class="ib" id="pv" aria-label="Previous">‹</button><span id="pn" class="px-2 text-sm font-bold min-w-[64px] text-center">– / –</span><button class="ib" id="nx" aria-label="Next">›</button><span class="w-px h-5 bg-[var(--line)] mx-1"></span><button class="ib text-xl" id="zo">−</button><button class="ib text-xl" id="zi">+</button><button class="ib" id="iv" aria-label="Night read" title="Night read">◐</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="app.js"></script><script src="site.js"></script><script>
+<script src="app.js"></script><script src="site.js"></script><script>window.onerror=function(m){var e=document.getElementById("msg");if(e)e.textContent="ত্রুটি: "+m};</script>
+<script>
 const id=new URLSearchParams(location.search).get('id'),box=$('#pages'),msg=$('#msg');let pdf,z=1,N=0,pgs=[];
 if(!tok()||!id)location.href='/#login';
 pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -18,7 +19,7 @@ async function draw(i){const w=pgs[i-1];if(w.dataset.z==z)return;w.dataset.z=z;c
 function sizes(){pgs.forEach(w=>{w.style.width=BW()*z+'px';w.style.height=BW()*z*(+w.dataset.r||1.41)+'px'})}
 function relayout(){pgs.forEach(w=>{w.dataset.z='';io.unobserve(w);w.replaceChildren('…')});sizes();pgs.forEach(w=>io.observe(w))}
 function cur(){let best=1,bd=1e9;pgs.forEach((w,i)=>{const r=w.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-innerHeight/2);if(d<bd){bd=d;best=i+1}});return best}
-function go(n){n=Math.max(1,Math.min(N,n));pgs[n-1].scrollIntoView({behavior:'smooth',block:'start'})}
+function gotoPg(n){n=Math.max(1,Math.min(N,n));pgs[n-1].scrollIntoView({behavior:'smooth',block:'start'})}
 (async()=>{try{const [bk,r]=await Promise.all([api('/books'),fetch('/api/read/'+id,{headers:{Authorization:'Bearer '+tok()}})]);
  const b=bk.find(x=>x._id===id);if(b){$('#tt').textContent=b.title;$('#au').textContent=b.author;document.title=b.title+' — DocVault'}
  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'বইটি খোলা যাচ্ছে না')}
@@ -28,10 +29,10 @@ function go(n){n=Math.max(1,Math.min(N,n));pgs[n-1].scrollIntoView({behavior:'sm
  const sv=+(localStorage.getItem('pg_'+id)||1);if(sv>1)setTimeout(()=>pgs[sv-1]?.scrollIntoView(),400)}
  catch(e){msg.textContent=e.message;msg.classList.add('text-red-500')}})();
 let tm;addEventListener('scroll',()=>{clearTimeout(tm);tm=setTimeout(()=>{if(!N)return;const c=cur();$('#pn').textContent=c+' / '+N;try{localStorage.setItem('pg_'+id,c)}catch{}},120)});
-$('#pv').onclick=()=>go(cur()-1);$('#nx').onclick=()=>go(cur()+1);
+$('#pv').onclick=()=>gotoPg(cur()-1);$('#nx').onclick=()=>gotoPg(cur()+1);
 $('#zi').onclick=()=>{z=Math.min(2.5,+(z+.25).toFixed(2));relayout()};$('#zo').onclick=()=>{z=Math.max(.5,+(z-.25).toFixed(2));relayout()};
 $('#iv').onclick=()=>document.body.classList.toggle('inv');
 addEventListener('resize',()=>N&&relayout());
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#pages'))e.preventDefault()});
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['s','p','u'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key==='ArrowRight')go(cur()+1);if(e.key==='ArrowLeft')go(cur()-1)});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['s','p','u'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key==='ArrowRight')gotoPg(cur()+1);if(e.key==='ArrowLeft')gotoPg(cur()-1)});
 </script></body></html>
