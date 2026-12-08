@@ -1,0 +1,17 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book — DocVault</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><div id="bk"><div class="sk max-w-xs mx-auto"></div></div></main><script src="app.js"></script><script src="site.js"></script><script src="core.js"></script><script>(async()=>{const id=new URLSearchParams(location.search).get('id');await loadAll();const b=B.find(x=>x._id===id);
+if(!b){$('#bk').innerHTML='<p class="text-center py-20">বইটি পাওয়া যায়নি। <a class="underline" href="/books.html">সব বই দেখুন</a></p>';return}
+R=[id,...R.filter(x=>x!==id)].slice(0,8);L.s('rv',R);document.title=b.title+' — DocVault';
+let od=null;if(tok()){try{od=(await api('/my-orders')).find(o=>o.book&&o.book._id===id&&o.status!=='rejected')}catch{}}
+const nm=esc(b.title).replace(/['"]/g,'');
+function draw(){const own=od&&od.status==='approved',pend=od&&od.status==='pending',adm=me()?.role==='admin';
+ const act=!b.price?`<button class="btn" onclick="readBook('${id}')">Read Free Online</button>`:(own||adm)?`<button class="btn" onclick="location.href='/read.html?id=${id}'">Read Online</button><button class="btn2" onclick="download('${id}','${nm}')">Download</button>`:pend?'<span class="px-4 py-2 rounded-full bg-amber-100 text-amber-800 font-bold">অর্ডার পেন্ডিং — Approve-এর অপেক্ষায়</span>':`<button class="btn" onclick="buy('${id}')">Buy Now — ৳${b.price}</button>`;
+ const more=B.filter(x=>x.author===b.author&&x._id!==id).slice(0,5);
+ $('#bk').innerHTML=`<nav class="text-sm text-slate-500 mb-5"><a href="/" class="underline">Home</a> / <a href="/books.html" class="underline">Books</a> / ${esc(b.title)}</nav>
+ <div class="grid md:grid-cols-[300px,1fr] gap-8 items-start"><div class="rounded-md overflow-hidden shadow-2xl aspect-[3/4] max-w-[300px] mx-auto w-full">${cover(b)}</div>
+ <div><span class="eb">${esc(b.category)||'Book'}</span><h1 class="text-3xl md:text-5xl mt-1 leading-tight">${esc(b.title)}</h1>
+ <a href="/books.html?author=${encodeURIComponent(b.author)}" class="flex items-center gap-3 mt-4">${avatar(b.author,44)}<span class="font-bold underline">${esc(b.author)}</span></a>
+ <p class="mt-5 leading-8 text-[var(--tx2)]">${esc(b.description)||'—'}</p><p class="text-4xl font-bold text-[var(--g)] mt-5">${pr(b)}</p>
+ <div class="flex gap-3 flex-wrap mt-6 items-center">${act}<button class="btn2" onclick="wish(event,'${id}')">${ic('heart',18)} ${W.includes(id)?'Saved':'Save'}</button></div>
+ ${!b.price?'<p class="text-sm text-slate-500 mt-3">ফ্রি বই শুধু অনলাইনে পড়া যাবে। পড়তে লগইন লাগবে।</p>':''}</div></div>
+ ${more.length?`<h2 class="text-2xl mt-14 mb-3">${esc(b.author)}-এর আরও বই</h2><div class="car">${more.map((x,i)=>card(x,i,'w-40')).join('')}</div>`:''}`;obs()}
+window.onWish=draw;draw()})();</script></body></html>

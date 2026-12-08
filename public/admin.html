@@ -1,26 +1,40 @@
-<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - DocVault</title><script src="https://cdn.tailwindcss.com"></script></head>
-<body class="bg-[#0b0f14] text-slate-200 p-4 md:p-8"><div class="max-w-5xl mx-auto">
-<div class="flex justify-between mb-6"><h1 class="text-2xl font-bold text-emerald-400">Admin Panel</h1><a href="/" class="underline text-sm">← Site</a></div>
-<div id="stats" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8"></div>
-<h2 class="text-xl font-bold mb-3">Orders</h2><div id="orders" class="space-y-2 mb-10"></div>
-<h2 class="text-xl font-bold mb-3">Add Book</h2>
-<form id="f" class="grid md:grid-cols-2 gap-3 bg-white/5 p-4 rounded-xl mb-10">
- <input name="title" placeholder="Title" required class="i"><input name="author" placeholder="Author" class="i"><input name="category" placeholder="Category" class="i"><input name="price" type="number" placeholder="Price (৳)" required class="i">
- <textarea name="description" placeholder="Description" class="i md:col-span-2"></textarea>
- <label class="text-sm">Cover image<input name="cover" type="file" accept="image/*" class="block mt-1"></label><label class="text-sm">PDF (max 15MB)<input name="pdf" type="file" accept="application/pdf" required class="block mt-1"></label>
- <button class="md:col-span-2 bg-emerald-400 text-black font-semibold py-2 rounded-lg">Upload Book</button></form>
-<h2 class="text-xl font-bold mb-3">Books</h2><div id="books" class="space-y-2"></div></div>
-<style>.i{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:8px;padding:8px 12px}</style>
-<script src="app.js"></script><script>
-if(!me()||me().role!=='admin')location='/';
-async function load(){const s=await api('/admin/stats');
- $('#stats').innerHTML=[['Books',s.books],['Users',s.users],['Pending',s.pending],['Sold',s.orders],['Revenue','৳'+s.revenue]].map(([a,b])=>`<div class="bg-white/5 rounded-xl p-4"><p class="text-xs text-slate-400">${a}</p><p class="text-xl font-bold text-emerald-400">${b}</p></div>`).join('');
- const o=await api('/admin/orders');
- $('#orders').innerHTML=o.map(x=>`<div class="bg-white/5 rounded-lg p-3 flex flex-wrap justify-between gap-2 items-center"><div><b>${esc(x.book?.title)}</b> — ৳${x.amount}<br><span class="text-xs text-slate-400">${esc(x.user?.name)} (${esc(x.user?.email)}) • ${esc(x.method)} • TrxID: ${esc(x.trxId)}</span></div><div class="flex gap-2 items-center"><span class="text-xs">${x.status}</span>${x.status==='pending'?`<button onclick="set('${x._id}','approved')" class="bg-emerald-400 text-black px-3 py-1 rounded">Approve</button><button onclick="set('${x._id}','rejected')" class="bg-red-400 text-black px-3 py-1 rounded">Reject</button>`:''}</div></div>`).join('')||'<p class="text-slate-400">No orders</p>';
- const b=await api('/books');
- $('#books').innerHTML=b.map(x=>`<div class="bg-white/5 rounded-lg p-3 flex justify-between"><span>${esc(x.title)} — ৳${x.price}</span><button onclick="del('${x._id}')" class="text-red-400">Delete</button></div>`).join('')}
-async function set(id,status){await api('/admin/orders/'+id,{method:'PATCH',body:{status}});load()}
-async function del(id){if(confirm('Delete?')){await api('/admin/books/'+id,{method:'DELETE'});load()}}
-$('#f').onsubmit=async e=>{e.preventDefault();try{await api('/admin/books',{method:'POST',body:new FormData(e.target)});e.target.reset();toast('Uploaded');load()}catch(x){toast(x.message,1)}};
-load();
+<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — DocVault</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>#tb button.on{background:var(--ink);color:var(--paper)}.rw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem}</style></head>
+<body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><h1 class="text-3xl md:text-4xl mb-5">Admin Panel</h1><div id="st" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6"></div>
+<div class="flex gap-2 flex-wrap mb-6" id="tb"><button class="btn2 !py-1.5 on" data-t="orders">Orders</button><button class="btn2 !py-1.5" data-t="books">Books</button><button class="btn2 !py-1.5" data-t="authors">Authors</button><button class="btn2 !py-1.5" data-t="users">Users</button></div>
+<section id="p-orders"><div id="of" class="flex gap-2 flex-wrap mb-4"></div><div id="ol" class="space-y-3"></div></section>
+<section id="p-books" hidden><h2 class="text-2xl mb-3">নতুন বই যোগ করুন</h2>
+<form id="af" class="grid md:grid-cols-2 gap-3 rw mb-8"><input name="title" class="fi !mb-0" placeholder="Title" required><input name="author" class="fi !mb-0" placeholder="Author"><input name="category" class="fi !mb-0" placeholder="Category"><input name="price" type="number" min="0" class="fi !mb-0" placeholder="Price (৳) — Free হলে 0" required>
+<textarea name="description" class="fi !mb-0 md:col-span-2" rows="3" placeholder="Description"></textarea>
+<label class="text-sm">Cover image<input name="cover" type="file" accept="image/*" class="block mt-1"></label><label class="text-sm">PDF (সর্বোচ্চ 15MB)<input name="pdf" type="file" accept="application/pdf" required class="block mt-1"></label>
+<label class="text-sm md:col-span-2">লেখকের ছবি (ঐচ্ছিক)<input name="authorPhoto" type="file" accept="image/*" class="block mt-1"></label><button class="btn justify-center md:col-span-2">Upload Book</button></form>
+<h2 class="text-2xl mb-3">সব বই</h2><div id="bl" class="space-y-3"></div></section>
+<section id="p-authors" hidden><p class="text-slate-500 mb-4">ছবি ঐচ্ছিক। না দিলে নামের প্রথম অক্ষর দেখাবে।</p><div id="al" class="space-y-3"></div></section>
+<section id="p-users" hidden><p class="text-slate-500 mb-4">কেউ পাসওয়ার্ড ভুলে গেলে WhatsApp-এ জানাবে, এখান থেকে নতুন পাসওয়ার্ড সেট করে দিন।</p><div id="ul" class="space-y-3"></div></section></main>
+<div id="m" onclick="if(event.target===this)this.classList.remove('on')"><div id="mb"></div></div>
+<script src="app.js"></script><script src="site.js"></script><script>
+if(!me()||me().role!=='admin')location.href='/';
+let OR=[],BK=[],AA=[],US=[],flt='all';
+const av=(n,p,s=44)=>p?`<img src="${p}" class="rounded-full object-cover" style="width:${s}px;height:${s}px" alt="">`:`<div class="rounded-full flex items-center justify-center bg-[var(--navy)] text-[#8fe388] font-bold" style="width:${s}px;height:${s}px">${esc(String(n).trim().slice(0,1).toUpperCase())}</div>`;
+document.querySelector('#tb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;['orders','books','authors','users'].forEach(x=>$('#p-'+x).hidden=x!==b.dataset.t);[...document.querySelectorAll('#tb button')].forEach(x=>x.classList.toggle('on',x===b))};
+async function loadS(){const s=await api('/admin/stats');$('#st').innerHTML=[['Books',s.books],['Users',s.users],['Pending',s.pending],['Sold',s.orders],['Revenue','৳'+s.revenue]].map(([a,b])=>`<div class="rw"><p class="text-sm text-slate-500">${a}</p><p class="text-2xl font-bold text-[var(--g)]">${b}</p></div>`).join('')}
+async function loadO(){OR=await api('/admin/orders');drawO()}
+function drawO(){const c=s=>s==='all'?OR.length:OR.filter(o=>o.status===s).length;
+$('#of').innerHTML=['all','pending','approved','rejected'].map(s=>`<button class="btn2 !py-1 ${flt===s?'!bg-[var(--ink)] !text-[var(--paper)]':''}" onclick="flt='${s}';drawO()">${s} (${c(s)})</button>`).join('');
+$('#ol').innerHTML=OR.filter(o=>flt==='all'||o.status===flt).map(o=>`<div class="rw flex flex-wrap justify-between gap-3 items-center"><div><b>${esc(o.book?.title)}</b> — ৳${o.amount}<br><span class="text-sm text-slate-500">${esc(o.user?.name)} (${esc(o.user?.email)}) • ${esc(o.method)} • TrxID: ${esc(o.trxId)}</span></div><div class="flex gap-2 items-center"><span class="text-sm font-bold">${o.status}</span>${o.status!=='approved'?`<button class="btn !py-1" onclick="setO('${o._id}','approved')">Approve</button>`:''}${o.status!=='rejected'?`<button class="btn2 !py-1" onclick="setO('${o._id}','rejected')">Reject</button>`:''}</div></div>`).join('')||'<p class="text-slate-500">কোনো অর্ডার নেই</p>'}
+async function setO(id,s){await api('/admin/orders/'+id,{method:'PATCH',body:{status:s}});loadO();loadS()}
+async function loadB(){BK=await api('/books');$('#bl').innerHTML=BK.map(b=>`<div class="rw flex gap-3 items-center"><div class="w-12 h-16 rounded overflow-hidden bg-slate-300 shrink-0">${b.cover?`<img src="${b.cover}" class="w-full h-full object-cover" alt="">`:''}</div><div class="flex-1 min-w-0"><b>${esc(b.title)}</b><p class="text-sm text-slate-500">${esc(b.author)} • ${esc(b.category)} • ${b.price?'৳'+b.price:'FREE'}</p></div><button class="btn2 !py-1" onclick="editB('${b._id}')">Edit</button><button class="btn2 !py-1 !border-red-500 !text-red-500" onclick="delB('${b._id}')">Delete</button></div>`).join('')||'<p class="text-slate-500">কোনো বই নেই</p>'}
+$('#af').onsubmit=async e=>{e.preventDefault();try{await api('/admin/books',{method:'POST',body:new FormData(e.target)});e.target.reset();toast('বই আপলোড হয়েছে');loadB();loadA();loadS()}catch(x){toast(x.message,1)}};
+async function delB(id){if(confirm('বইটি মুছে ফেলবেন?')){await api('/admin/books/'+id,{method:'DELETE'});loadB();loadS()}}
+function editB(id){const b=BK.find(x=>x._id===id);$('#mb').innerHTML=`<h3 class="text-2xl mb-4">বই এডিট</h3><form id="ef"><input name="title" class="fi" value="${esc(b.title)}" placeholder="Title" required><input name="author" class="fi" value="${esc(b.author)}" placeholder="Author"><input name="category" class="fi" value="${esc(b.category)}" placeholder="Category"><input name="price" type="number" min="0" class="fi" value="${b.price}" required><textarea name="description" class="fi" rows="3">${esc(b.description)}</textarea>
+<label class="text-sm block mb-2">নতুন Cover (ঐচ্ছিক)<input name="cover" type="file" accept="image/*" class="block mt-1"></label><label class="text-sm block mb-2">নতুন PDF (ঐচ্ছিক)<input name="pdf" type="file" accept="application/pdf" class="block mt-1"></label><label class="text-sm block mb-4">লেখকের ছবি (ঐচ্ছিক)<input name="authorPhoto" type="file" accept="image/*" class="block mt-1"></label><button class="btn w-full justify-center">Save Changes</button></form>`;$('#m').classList.add('on');
+$('#ef').onsubmit=async e=>{e.preventDefault();try{await api('/admin/books/'+id,{method:'PATCH',body:new FormData(e.target)});$('#m').classList.remove('on');toast('সেভ হয়েছে');loadB();loadA()}catch(x){toast(x.message,1)}}}
+async function loadA(){const [a,b]=await Promise.all([api('/authors'),api('/books')]);const m={};a.forEach(x=>m[x.name]=x);b.forEach(x=>{if(x.author&&!m[x.author])m[x.author]={name:x.author}});
+AA=Object.values(m).sort((p,q)=>p.name.localeCompare(q.name));
+$('#al').innerHTML=AA.map((x,i)=>`<div class="rw flex flex-wrap gap-3 items-center">${av(x.name,x.photo,48)}<b class="flex-1 min-w-[120px]">${esc(x.name)}</b><input type="file" id="ap${i}" accept="image/*" class="text-sm max-w-[220px]"><button class="btn !py-1" onclick="upA(${i})">ছবি আপলোড</button>${x._id&&x.photo?`<button class="btn2 !py-1" onclick="rmA('${x._id}')">ছবি মুছুন</button>`:''}</div>`).join('')||'<p class="text-slate-500">কোনো লেখক নেই</p>'}
+async function upA(i){const f=$('#ap'+i).files[0];if(!f)return toast('আগে ছবি বাছুন',1);const d=new FormData();d.append('name',AA[i].name);d.append('photo',f);try{await api('/admin/authors',{method:'POST',body:d});toast('ছবি যোগ হয়েছে');loadA()}catch(x){toast(x.message,1)}}
+async function rmA(id){await api('/admin/authors/'+id,{method:'DELETE'});loadA()}
+async function loadU(){US=await api('/admin/users');$('#ul').innerHTML=US.map(u=>`<div class="rw flex flex-wrap gap-3 items-center justify-between"><div><b>${esc(u.name)}</b> <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--line)]">${u.role}</span><br><span class="text-sm text-slate-500">${esc(u.email)}</span></div><button class="btn2 !py-1" onclick="rpw('${u._id}','${esc(u.name).replace(/['"]/g,'')}')">পাসওয়ার্ড রিসেট</button></div>`).join('')}
+async function rpw(id,n){const p=prompt(n+'-এর নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর):');if(!p)return;try{await api('/admin/users/'+id+'/password',{method:'POST',body:{password:p}});toast('পাসওয়ার্ড বদলানো হয়েছে')}catch(e){toast(e.message,1)}}
+loadS();loadO();loadB();loadA();loadU();
 </script></body></html>
