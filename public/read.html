@@ -4,15 +4,12 @@
 <style>#pages{overflow-x:auto;-webkit-user-select:none;user-select:none}.pg{margin:0 auto 18px;background:#fff;box-shadow:0 10px 30px -12px #14213d88;border-radius:3px;overflow:hidden;display:grid;place-items:center;color:#94a3b8}.pg canvas{display:block}.inv .pg canvas{filter:invert(.92) hue-rotate(180deg)}
 #tb{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 8px;box-shadow:0 16px 34px -14px #14213daa}
 @media print{body *{display:none!important}}
-#pvbar{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:41;background:var(--navy);color:#fff;border-radius:99px;padding:.45rem 1.1rem;font-weight:700;box-shadow:0 14px 30px -12px #14213daa;white-space:nowrap}
-#pvbar b{color:var(--gold)}
 #pvend{position:fixed;inset:0;z-index:70;display:none;place-items:center;padding:16px;background:#0b122699;backdrop-filter:blur(5px)}
 #pvend.on{display:grid}
 #pvend .box{background:var(--card);color:var(--tx);border-radius:22px;padding:30px 26px;max-width:420px;width:100%;text-align:center;box-shadow:0 30px 60px -20px #000c}
 .blurpg{filter:blur(7px);pointer-events:none;user-select:none}</style></head>
 <body><main class="max-w-3xl mx-auto px-3 pt-28 pb-32"><div class="text-center mb-6"><h1 id="tt" class="text-2xl md:text-3xl"></h1><p id="au" class="text-slate-500"></p></div>
 <div id="pages"></div><p id="msg" class="text-center py-20 text-slate-500">লোড হচ্ছে…</p></main>
-<div id="pvbar" hidden>ফ্রি প্রিভিউ · বাকি <b id="pvtime">১:০০</b></div>
 <div id="pvend"><div class="box"><h2 class="text-2xl mb-2" id="pvh">প্রিভিউ শেষ</h2>
 <p class="text-slate-500 leading-7 mb-5" id="pvp">পুরো বইটি পড়তে লগইন করুন। অ্যাকাউন্ট না থাকলে ফ্রিতে খুলে নিন, এক মিনিটও লাগবে না।</p>
 <a class="btn w-full justify-center mb-3" id="pvlogin">লগইন / অ্যাকাউন্ট খুলুন</a>
@@ -44,11 +41,9 @@ let preview=false,book=null;
  if(preview)startPreview()}
  catch(e){msg.textContent=e.message;msg.classList.add('text-red-500')}})();
 // প্রিভিউর ১ মিনিট: ট্যাব লুকানো থাকলে সময় থেমে থাকবে
-function startPreview(){let left=60;const bar=$('#pvbar'),tmEl=$('#pvtime');bar.hidden=false;
- const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
- const show=()=>tmEl.textContent=bn(Math.floor(left/60))+':'+bn(String(left%60).padStart(2,'0'));show();
- const iv=setInterval(()=>{if(document.hidden)return;left--;show();
-  if(left<=0){clearInterval(iv);bar.hidden=true;box.classList.add('blurpg');
+function startPreview(){let left=60; // টাইমার দেখানো হয় না, হিসাব শুধু ভেতরে
+ const iv=setInterval(()=>{if(document.hidden)return;left--;
+  if(left<=0){clearInterval(iv);box.classList.add('blurpg');
    if(tok()&&book&&book.price){$('#pvh').textContent='প্রিভিউ শেষ';$('#pvp').textContent='পুরো বইটি পড়তে বইটি কিনুন, Approve হলেই লাইব্রেরিতে পেয়ে যাবেন।';
     const a=$('#pvlogin');a.textContent='বইটি কিনুন — ৳'+book.price;a.href='/book.html?id='+id}
    else $('#pvlogin').href='/login.html?next='+encodeURIComponent('/read.html?id='+id);
