@@ -12,7 +12,7 @@ const nav=()=>renderNav();
 function render(){const q=$('#q').value.trim().toLowerCase(),so=$('#so').value;let l=B.filter(b=>(!cat||b.category===cat)&&(!au||b.author===au)&&(!q||(b.title+b.author).toLowerCase().includes(q)));
  if(so==='pa')l.sort((a,b)=>a.price-b.price);if(so==='pd')l.sort((a,b)=>b.price-a.price);if(so==='az')l.sort((a,b)=>a.title.localeCompare(b.title));
  $('#gr').innerHTML=l.map((b,i)=>card(b,i)).join('')||'<p class="col-span-full text-center py-16 text-slate-500">কোনো বই পাওয়া যায়নি</p>';$('#cnt').textContent=l.length+' টি বই'+(au?' • '+au:'')+(cat?' • '+cat:'');obs()}
-function hero(){const a=[...new Set(B.map(b=>b.author).filter(Boolean))].slice(0,3);$('#hav').innerHTML=a.map(x=>`<i class="av" style="background:hsl(${hue(x)} 40% 30%)">${esc(x.trim().slice(0,1).toUpperCase())}</i>`).join('')+`<span class="avp">${B.length} Books</span>`;
+function hero(){$('#hav').innerHTML=`<span class="avp !ml-0">${B.length} Books</span>`;
  const f=B[0];if(f){const c=$('#fc');c.style.display='block';c.onclick=()=>detail(f._id);c.innerHTML=`<div class="fcv">${cover(f)}</div><p class="font-bold mt-2 line-clamp-1 text-white">${esc(f.title)}</p><p class="text-sm opacity-90">${pr(f)}</p>`}}
 function strip(){const l=B.slice(0,12),el=$('#st');if(!l.length){el.innerHTML='<p class="text-slate-500 px-4 py-6">বই যোগ হলে এখানে দেখা যাবে।</p>';return}
  const h=l.map(b=>`<div class="si" onclick="detail('${b._id}')"><div class="sb3"><div>${cover(b)}</div></div><div><p class="font-bold leading-snug line-clamp-2">${esc(b.title)}</p><p class="text-sm text-slate-500">${esc(b.author)}</p><span class="pbtn">${b.price?'Buy Now':'Read Free'}</span></div></div>`).join('');
@@ -20,8 +20,13 @@ function strip(){const l=B.slice(0,12),el=$('#st');if(!l.length){el.innerHTML='<
  const tick=()=>{if(pz)pos=el.scrollLeft;else if(!rm){pos+=.7;if(pos>=per)pos-=per;el.scrollLeft=pos}
   const c=el.getBoundingClientRect(),mid=c.left+c.width*.3;[...el.children].forEach(x=>{const r=x.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-mid);x.style.transform=`scale(${1+.22*Math.max(0,1-d/260)})`});requestAnimationFrame(tick)};
  el.onmouseenter=()=>pz=1;el.onmouseleave=()=>pz=0;el.ontouchstart=()=>pz=1;el.ontouchend=()=>setTimeout(()=>pz=0,1500);tick()}
-function chips(){CS=['',...new Set(B.map(b=>b.category).filter(Boolean))];$('#chips').innerHTML=CS.map((c,i)=>`<div class="chip ${c===cat?'on':''}" onclick="setCat(${i})">${ic(c?cico(c):'grid',28)}<p class="text-sm font-bold mt-2">${esc(c)||'All'}</p></div>`).join('')}
-function authors(){const m={};B.forEach(b=>{if(b.author)m[b.author]=(m[b.author]||0)+1});AU=Object.keys(m);$('#asec').classList.toggle('hidden',!AU.length);$('#auth').innerHTML=AU.map((a,i)=>`<div class="card tilt text-center p-4 w-36 ${a===au?'ring-2 ring-[var(--gold)]':''}" onclick="setAu(${i})">${avatar(a,64)}<p class="font-bold mt-2 line-clamp-1 text-[var(--ink)]">${esc(a)}</p><p class="text-sm text-slate-500">${m[a]} বই</p></div>`).join('')}
+function chips(){CS=['',...new Set(B.map(b=>b.category).filter(Boolean))];
+ const one=CS.map((c,i)=>{const n=c?B.filter(b=>b.category===c).length:B.length;
+  return `<button class="chip ${c===cat?'on':''}" onclick="setCat(${i})">${ic(c?cico(c):'grid',20)}<span>${esc(c)||'সব বই'}</span><small>${n}</small></button>`}).join('');
+ $('#chips').innerHTML=one}
+function authors(){const m={};B.forEach(b=>{if(b.author)m[b.author]=(m[b.author]||0)+1});AU=Object.keys(m).sort((x,y)=>m[y]-m[x]||x.localeCompare(y));
+ $('#asec').classList.toggle('hidden',!AU.length);
+ $('#auth').innerHTML=AU.slice(0,14).map(a=>`<button class="authpill" onclick="location.href='/books.html?author='+encodeURIComponent('${a.replace(/'/g,"\\'")}')">${avatar(a,34)}<span>${esc(a)}</span><small>${m[a]} বই</small></button>`).join('')}
 const setCat=i=>{location.href='/books.html?cat='+encodeURIComponent(CS[i])},setAu=i=>{location.href='/books.html?author='+encodeURIComponent(AU[i])};
 function lists(){$('#nw').innerHTML=B.slice(0,10).map((b,i)=>card(b,i,'w-40 md:w-44')).join('');const r=R.map(id=>B.find(b=>b._id===id)).filter(Boolean);$('#rsec').classList.toggle('hidden',!r.length);$('#rc').innerHTML=r.map((b,i)=>card(b,i,'w-36')).join('');obs()}
 function count(el,n){let t0;const f=t=>{t0??=t;const p=Math.min((t-t0)/1200,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
