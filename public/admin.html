@@ -1,6 +1,6 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — DocVault</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
 <style>#tb button.on{background:var(--ink);color:var(--paper)}.rw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem}</style></head>
-<body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><h1 class="text-3xl md:text-4xl mb-5">Admin Panel</h1><div id="st" class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6"></div>
+<body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><h1 class="text-3xl md:text-4xl mb-5">Admin Panel</h1><div id="st" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6"></div>
 <div class="flex gap-2 flex-wrap mb-6" id="tb"><button class="btn2 !py-1.5 on" data-t="orders">Orders</button><button class="btn2 !py-1.5" data-t="books">Books</button><button class="btn2 !py-1.5" data-t="authors">Authors</button><button class="btn2 !py-1.5" data-t="users">Users</button></div>
 <section id="p-orders"><div id="of" class="flex gap-2 flex-wrap mb-4"></div><div id="ol" class="space-y-3"></div></section>
 <section id="p-books" hidden><h2 class="text-2xl mb-3">নতুন বই যোগ করুন</h2>
@@ -17,7 +17,7 @@ if(!me()||me().role!=='admin')location.href='/';
 let OR=[],BK=[],AA=[],US=[],flt='all';
 const av=(n,p,s=44)=>p?`<img src="${p}" class="rounded-full object-cover" style="width:${s}px;height:${s}px" alt="">`:`<div class="rounded-full flex items-center justify-center bg-[var(--navy)] text-[#8fe388] font-bold" style="width:${s}px;height:${s}px">${esc(String(n).trim().slice(0,1).toUpperCase())}</div>`;
 document.querySelector('#tb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;['orders','books','authors','users'].forEach(x=>$('#p-'+x).hidden=x!==b.dataset.t);[...document.querySelectorAll('#tb button')].forEach(x=>x.classList.toggle('on',x===b))};
-async function loadS(){const s=await api('/admin/stats');$('#st').innerHTML=[['Books',s.books],['Users',s.users],['Pending',s.pending],['Sold',s.orders],['Revenue','৳'+s.revenue]].map(([a,b])=>`<div class="rw"><p class="text-sm text-slate-500">${a}</p><p class="text-2xl font-bold text-[var(--g)]">${b}</p></div>`).join('')}
+async function loadS(){const s=await api('/admin/stats');$('#st').innerHTML=[['Books',s.books],['Users',s.users],['Pending',s.pending],['Sold',s.orders],['Revenue','৳'+s.revenue],['Storage',(s.storage/1048576).toFixed(1)+' MB']].map(([a,b])=>`<div class="rw"><p class="text-sm text-slate-500">${a}</p><p class="text-2xl font-bold text-[var(--g)]">${b}</p></div>`).join('')}
 async function loadO(){OR=await api('/admin/orders');drawO()}
 function drawO(){const c=s=>s==='all'?OR.length:OR.filter(o=>o.status===s).length;
 $('#of').innerHTML=['all','pending','approved','rejected'].map(s=>`<button class="btn2 !py-1 ${flt===s?'!bg-[var(--ink)] !text-[var(--paper)]':''}" onclick="flt='${s}';drawO()">${s} (${c(s)})</button>`).join('');
