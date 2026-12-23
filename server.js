@@ -1,5 +1,5 @@
 require('dotenv').config();
-const express=require('express'),{Pool}=require('pg'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),multer=require('multer'),path=require('path'),crypto=require('crypto');
+const express=require('express'),{Pool}=require('pg'),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),multer=require('multer'),{PDFDocument}=require('pdf-lib'),path=require('path'),crypto=require('crypto');
 const app=express();
 app.disable('x-powered-by'); // সার্ভারের তথ্য হেডারে দেখানো বন্ধ
 app.set('trust proxy',1); // Render-এর প্রক্সির পেছনে আসল IP পেতে
@@ -55,6 +55,21 @@ app.post('/api/orders',auth,wrap(async(q,r)=>{const b=await Q1('select id,price 
  if(await Q1("select 1 from orders where user_id=$1 and book_id=$2 and status<>'rejected'",[q.user.id,b.id]))return r.status(400).json({error:'এই বইয়ের অর্ডার আগেই আছে'});
  await Q('insert into orders(id,user_id,book_id,amount,method,trx_id,status) values($1,$2,$3,$4,$5,$6,$7)',[nid(),q.user.id,b.id,b.price,q.body.method,q.body.trxId,b.price===0?'approved':'pending']);r.json({ok:true})}));
 app.get('/api/my-orders',auth,wrap(async(q,r)=>r.json(await Q(`select o.id as "_id",o.amount,o.method,o.status,o.created_at as "createdAt",case when b.id is null then null else json_build_object('_id',b.id,'title',b.title,'cover',b.cover) end as book from orders o left join books b on b.id=o.book_id where o.user_id=$1 order by o.created_at desc`,[q.user.id]))));
+// ফ্রি প্রিভিউ: লগইন ছাড়া শুধু বইয়ের প্রথম কয়েক পেজ (১০%, কমপক্ষে ৩, সর্বোচ্চ ১০ পেজ)
+// পুরো PDF অতিথির কাছে যায় না, তাই রিলোড করেও পুরো বই পাওয়া যায় না
+app.get('/api/preview/:bookId',wrap(async(q,r)=>{const b=await Q1('select id,pdf,preview from books where id=$1',[q.params.bookId]);
+ if(!b)return r.sendStatus(404);
+ if(b.preview){const f=await Q1('select data from files where id=$1',[b.preview]);
+  if(f)return r.set({'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store'}).send(f.data)}
+ const src=await Q1('select data from files where id=$1',[b.pdf]);if(!src)return r.sendStatus(404);
+ const doc=await PDFDocument.load(src.data),total=doc.getPageCount();
+ const n=Math.max(1,Math.min(total,Math.max(3,Math.min(10,Math.ceil(total/10)))));
+ const out=await PDFDocument.create();(await out.copyPages(doc,[...Array(n).keys()])).forEach(pg=>out.addPage(pg));
+ const buf=Buffer.from(await out.save()),pid=nid();
+ await Q("insert into files(id,data,type,kind) values($1,$2,'application/pdf','preview')",[pid,buf]);
+ await Q('update books set preview=$1 where id=$2',[pid,b.id]);
+ r.set({'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store'}).send(buf)}));
+
 app.get('/api/download/:bookId',auth,wrap(async(q,r)=>{const b=await Q1('select id,price,pdf from books where id=$1',[q.params.bookId]);if(!b)return r.sendStatus(404);
  if(b.price===0&&q.user.role!=='admin')return r.status(403).json({error:'ফ্রি বই শুধু অনলাইনে পড়া যাবে'});
  if(!await canGet(q,b))return r.status(403).json({error:'কেনা হয়নি'});const f=await Q1('select data from files where id=$1',[b.pdf]);if(!f)return r.sendStatus(404);r.set('Content-Type','application/pdf').send(f.data)}));
@@ -78,10 +93,10 @@ app.patch('/api/admin/books/:id',auth,admin,up3,wrap(async(q,r)=>{const b=await 
  if(f.cover?.[0]&&!isImg(f.cover[0]))return r.status(400).json({error:'Cover ছবির ফাইল হতে হবে'});
  if(f.authorPhoto?.[0]&&!isImg(f.authorPhoto[0]))return r.status(400).json({error:'লেখকের ছবি ছবির ফাইল হতে হবে'});
  let cover=b.cover,pdf=b.pdf;if(f.cover?.[0]){await delImg(b.cover);cover=await saveImg(f.cover[0])}
- if(f.pdf?.[0]){await delFile(b.pdf);pdf=nid();await Q("insert into files(id,data,type,kind) values($1,$2,'application/pdf','pdf')",[pdf,f.pdf[0].buffer])}
- await Q('update books set title=$1,author=$2,description=$3,category=$4,price=$5,cover=$6,pdf=$7 where id=$8',[x.title!==undefined?clean(x.title):b.title,x.author!==undefined?clean(x.author):b.author,x.description!==undefined?clean(x.description):b.description,x.category!==undefined?cleanCat(x.category):b.category,x.price!==undefined?Math.max(0,+x.price||0):b.price,cover,pdf,b.id]);
+ if(f.pdf?.[0]){await delFile(b.pdf);await delFile(b.preview);pdf=nid();await Q("insert into files(id,data,type,kind) values($1,$2,'application/pdf','pdf')",[pdf,f.pdf[0].buffer])}
+ await Q('update books set title=$1,author=$2,description=$3,category=$4,price=$5,cover=$6,pdf=$7,preview=$8 where id=$9',[x.title!==undefined?clean(x.title):b.title,x.author!==undefined?clean(x.author):b.author,x.description!==undefined?clean(x.description):b.description,x.category!==undefined?cleanCat(x.category):b.category,x.price!==undefined?Math.max(0,+x.price||0):b.price,cover,pdf,f.pdf?.[0]?null:b.preview,b.id]);
  await authorPhoto(x.author!==undefined?clean(x.author):b.author,f.authorPhoto?.[0]);r.json({ok:true})}));
-app.delete('/api/admin/books/:id',auth,admin,wrap(async(q,r)=>{const b=await Q1('delete from books where id=$1 returning cover,pdf',[q.params.id]);if(b){await delFile(b.pdf);await delImg(b.cover)}r.json({ok:true})}));
+app.delete('/api/admin/books/:id',auth,admin,wrap(async(q,r)=>{const b=await Q1('delete from books where id=$1 returning cover,pdf,preview',[q.params.id]);if(b){await delFile(b.pdf);await delFile(b.preview);await delImg(b.cover)}r.json({ok:true})}));
 app.post('/api/admin/authors',auth,admin,upload.single('photo'),wrap(async(q,r)=>{if(!clean(q.body.name)||!q.file)return r.status(400).json({error:'নাম ও ছবি লাগবে'});if(!isImg(q.file))return r.status(400).json({error:'ছবির ফাইল হতে হবে'});await authorPhoto(clean(q.body.name),q.file);r.json({ok:true})}));
 app.delete('/api/admin/authors/:id',auth,admin,wrap(async(q,r)=>{const a=await Q1('delete from authors where id=$1 returning photo',[q.params.id]);if(a)await delImg(a.photo);r.json({ok:true})}));
 app.get('/api/admin/users',auth,admin,wrap(async(q,r)=>r.json(await Q('select id as "_id",name,email,role,created_at as "createdAt" from users order by created_at desc'))));
@@ -89,6 +104,7 @@ app.post('/api/admin/users/:id/password',auth,admin,wrap(async(q,r)=>{const p=q.
 
 (async()=>{await db.query(require('./schema'));
  // পুরোনো বইয়ের নাম/লেখক/ক্যাটাগরির বাড়তি স্পেস ও ভুল বানান একবারে ঠিক করা
+ await Q('alter table books add column if not exists preview text');
  await Q("update books set title=btrim(title),author=btrim(author),category=btrim(category)");
  await Q("update books set category='ব্যক্তিত্ব' where category='ব্যাক্তিত্ব'");
  await Q("update books set category='সাধারণ' where category='সাধারন'");

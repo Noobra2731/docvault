@@ -32,7 +32,7 @@ function lists(){$('#nw').innerHTML=B.slice(0,10).map((b,i)=>card(b,i,'w-40 md:w
 function count(el,n){let t0;const f=t=>{t0??=t;const p=Math.min((t-t0)/1200,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function wish(e,id){e.stopPropagation();W=W.includes(id)?W.filter(x=>x!==id):[...W,id];L.s('w',W);$('#wc').textContent=W.length;toast(W.includes(id)?'Wishlist-এ যোগ হয়েছে':'Wishlist থেকে সরানো হয়েছে');if(window.onWish)onWish()}
 function detail(id){location.href='/book.html?id='+id}
-function readBook(id){if(!tok())return authBox();location.href='/read.html?id='+id}
+function readBook(id){location.href='/read.html?id='+id} // লগইন না থাকলে প্রিভিউ, থাকলে পুরো বই
 function buy(id){if(!tok())return authBox();const b=B.find(x=>x._id===id);
  show(`<h3 class="text-xl">${esc(b.title)}</h3><p class="text-[var(--g)] font-bold text-xl mb-3">৳${b.price}</p><p class="bg-[#f4efe2] rounded-lg p-3 mb-3 leading-7">${esc(cfg.pay)}<br>উপরের নাম্বারে Send Money করে Transaction ID দিন।</p><select id="mt" class="fi"><option>bKash</option><option>Nagad</option></select><input id="trx" placeholder="Transaction ID" class="fi"><button class="btn w-full justify-center" onclick="order('${id}',$('#mt').value,$('#trx').value)">Submit Order</button>`)}
 async function order(id,m,t){try{await api('/orders',{method:'POST',body:{bookId:id,method:m,trxId:t}});hide();confetti();toast('অর্ডার হয়েছে! Approve হলে Library-তে পাবেন');setTimeout(()=>location.href='/library.html',1600)}catch(e){toast(e.message,1)}}
