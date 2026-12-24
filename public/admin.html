@@ -1,19 +1,22 @@
 <!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — DocVault</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script src="https://cdn.tailwindcss.com"></script><link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
-<style>#tb button.on{background:var(--ink);color:var(--paper)}.rw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem}</style></head>
-<body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><h1 class="text-3xl md:text-4xl mb-5">Admin Panel</h1><div id="st" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6"></div>
+<style>#tb button.on{background:var(--ink);color:var(--paper)}.rw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;overflow-wrap:anywhere}
+@media(max-width:640px){#ul .btn2{width:100%;justify-content:center;padding-top:.7rem;padding-bottom:.7rem}}</style></head>
+<body><main class="max-w-6xl mx-auto px-4 pt-28 pb-16"><h1 class="text-3xl md:text-4xl mb-5">Admin Panel</h1><div id="st" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6"><p class="text-slate-500">লোড হচ্ছে…</p></div>
 <div class="flex gap-2 flex-wrap mb-6" id="tb"><button class="btn2 !py-1.5 on" data-t="orders">Orders</button><button class="btn2 !py-1.5" data-t="books">Books</button><button class="btn2 !py-1.5" data-t="authors">Authors</button><button class="btn2 !py-1.5" data-t="users">Users</button></div>
-<section id="p-orders"><div id="of" class="flex gap-2 flex-wrap mb-4"></div><div id="ol" class="space-y-3"></div></section>
+<section id="p-orders"><div id="of" class="flex gap-2 flex-wrap mb-4"></div><div id="ol" class="space-y-3"><p class="text-slate-500">লোড হচ্ছে…</p></div></section>
 <section id="p-books" hidden><h2 class="text-2xl mb-3">নতুন বই যোগ করুন</h2>
 <form id="af" class="grid md:grid-cols-2 gap-3 rw mb-8"><input name="title" class="fi !mb-0" placeholder="Title" required><input name="author" class="fi !mb-0" placeholder="Author"><input name="category" class="fi !mb-0" placeholder="Category"><input name="price" type="number" min="0" class="fi !mb-0" placeholder="Price (৳) — Free হলে 0" required>
 <textarea name="description" class="fi !mb-0 md:col-span-2" rows="3" placeholder="Description"></textarea>
 <label class="text-sm">Cover image<input name="cover" type="file" accept="image/*" class="block mt-1"></label><label class="text-sm">PDF (সর্বোচ্চ 15MB)<input name="pdf" type="file" accept="application/pdf" required class="block mt-1"></label>
 <label class="text-sm md:col-span-2">লেখকের ছবি (ঐচ্ছিক)<input name="authorPhoto" type="file" accept="image/*" class="block mt-1"></label><button class="btn justify-center md:col-span-2">Upload Book</button></form>
-<h2 class="text-2xl mb-3">সব বই</h2><div id="bl" class="space-y-3"></div></section>
-<section id="p-authors" hidden><p class="text-slate-500 mb-4">ছবি ঐচ্ছিক। না দিলে নামের প্রথম অক্ষর দেখাবে।</p><div id="al" class="space-y-3"></div></section>
-<section id="p-users" hidden><p class="text-slate-500 mb-4">কেউ পাসওয়ার্ড ভুলে গেলে WhatsApp-এ জানাবে, এখান থেকে নতুন পাসওয়ার্ড সেট করে দিন।</p><div id="ul" class="space-y-3"></div></section></main>
+<h2 class="text-2xl mb-3">সব বই</h2><div id="bl" class="space-y-3"><p class="text-slate-500">লোড হচ্ছে…</p></div></section>
+<section id="p-authors" hidden><p class="text-slate-500 mb-4">ছবি ঐচ্ছিক। না দিলে নামের প্রথম অক্ষর দেখাবে।</p><div id="al" class="space-y-3"><p class="text-slate-500">লোড হচ্ছে…</p></div></section>
+<section id="p-users" hidden><p class="text-slate-500 mb-4">কেউ পাসওয়ার্ড ভুলে গেলে WhatsApp-এ জানাবে, এখান থেকে নতুন পাসওয়ার্ড সেট করে দিন।</p><div id="ul" class="space-y-3"><p class="text-slate-500">লোড হচ্ছে…</p></div></section></main>
 <div id="m" onclick="if(event.target===this)this.classList.remove('on')"><div id="mb"></div></div>
 <script src="app.js"></script><script src="site.js"></script><script>
-if(!me()||me().role!=='admin')location.href='/';
+const _u=me();
+if(!_u||(_u.exp&&_u.exp*1000<Date.now())){localStorage.removeItem('t');location.href='/login.html?next=/admin.html'}
+else if(_u.role!=='admin')location.href='/';
 let OR=[],BK=[],AA=[],US=[],flt='all';
 const av=(n,p,s=44)=>p?`<img src="${p}" class="rounded-full object-cover" style="width:${s}px;height:${s}px" alt="">`:`<div class="rounded-full flex items-center justify-center bg-[var(--navy)] text-[#8fe388] font-bold" style="width:${s}px;height:${s}px">${esc(String(n).trim().slice(0,1).toUpperCase())}</div>`;
 document.querySelector('#tb').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;['orders','books','authors','users'].forEach(x=>$('#p-'+x).hidden=x!==b.dataset.t);[...document.querySelectorAll('#tb button')].forEach(x=>x.classList.toggle('on',x===b))};
@@ -34,7 +37,9 @@ AA=Object.values(m).sort((p,q)=>p.name.localeCompare(q.name));
 $('#al').innerHTML=AA.map((x,i)=>`<div class="rw flex flex-wrap gap-3 items-center">${av(x.name,x.photo,48)}<b class="flex-1 min-w-[120px]">${esc(x.name)}</b><input type="file" id="ap${i}" accept="image/*" class="text-sm max-w-[220px]"><button class="btn !py-1" onclick="upA(${i})">ছবি আপলোড</button>${x._id&&x.photo?`<button class="btn2 !py-1" onclick="rmA('${x._id}')">ছবি মুছুন</button>`:''}</div>`).join('')||'<p class="text-slate-500">কোনো লেখক নেই</p>'}
 async function upA(i){const f=$('#ap'+i).files[0];if(!f)return toast('আগে ছবি বাছুন',1);const d=new FormData();d.append('name',AA[i].name);d.append('photo',f);try{await api('/admin/authors',{method:'POST',body:d});toast('ছবি যোগ হয়েছে');loadA()}catch(x){toast(x.message,1)}}
 async function rmA(id){await api('/admin/authors/'+id,{method:'DELETE'});loadA()}
-async function loadU(){US=await api('/admin/users');$('#ul').innerHTML=US.map(u=>`<div class="rw flex flex-wrap gap-3 items-center justify-between"><div><b>${esc(u.name)}</b> <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--line)]">${u.role}</span><br><span class="text-sm text-slate-500">${esc(u.email)}</span></div><button class="btn2 !py-1" onclick="rpw('${u._id}','${esc(u.name).replace(/['"]/g,'')}')">পাসওয়ার্ড রিসেট</button></div>`).join('')}
+async function loadU(){US=await api('/admin/users');$('#ul').innerHTML=US.map(u=>`<div class="rw flex flex-wrap gap-3 items-center justify-between"><div class="min-w-0"><b>${esc(u.name)}</b> <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--line)]">${u.role}</span><br><span class="text-sm text-slate-500">${esc(u.email)}</span></div><button class="btn2 !py-1" onclick="rpw('${u._id}','${esc(u.name).replace(/['"]/g,'')}')">পাসওয়ার্ড রিসেট</button></div>`).join('')||'<p class="text-slate-500">কোনো ব্যবহারকারী নেই</p>'}
 async function rpw(id,n){const p=prompt(n+'-এর নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর):');if(!p)return;try{await api('/admin/users/'+id+'/password',{method:'POST',body:{password:p}});toast('পাসওয়ার্ড বদলানো হয়েছে')}catch(e){toast(e.message,1)}}
-loadS();loadO();loadB();loadA();loadU();
+function loadFail(el,e){if(e.message==='আগে লগইন করো'){localStorage.removeItem('t');location.href='/login.html?next=/admin.html';return}
+$(el).innerHTML=`<div class="rw"><p class="mb-3">ডাটা লোড হয়নি: ${esc(e.message)}</p><button class="btn2 !py-1" onclick="location.reload()">আবার চেষ্টা করুন</button></div>`}
+loadS().catch(e=>loadFail('#st',e));loadO().catch(e=>loadFail('#ol',e));loadB().catch(e=>loadFail('#bl',e));loadA().catch(e=>loadFail('#al',e));loadU().catch(e=>loadFail('#ul',e));
 </script></body></html>
