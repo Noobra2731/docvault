@@ -55,20 +55,22 @@ app.post('/api/orders',auth,wrap(async(q,r)=>{const b=await Q1('select id,price 
  if(await Q1("select 1 from orders where user_id=$1 and book_id=$2 and status<>'rejected'",[q.user.id,b.id]))return r.status(400).json({error:'এই বইয়ের অর্ডার আগেই আছে'});
  await Q('insert into orders(id,user_id,book_id,amount,method,trx_id,status) values($1,$2,$3,$4,$5,$6,$7)',[nid(),q.user.id,b.id,b.price,q.body.method,q.body.trxId,b.price===0?'approved':'pending']);r.json({ok:true})}));
 app.get('/api/my-orders',auth,wrap(async(q,r)=>r.json(await Q(`select o.id as "_id",o.amount,o.method,o.status,o.created_at as "createdAt",case when b.id is null then null else json_build_object('_id',b.id,'title',b.title,'cover',b.cover) end as book from orders o left join books b on b.id=o.book_id where o.user_id=$1 order by o.created_at desc`,[q.user.id]))));
-// ফ্রি প্রিভিউ: লগইন ছাড়া শুধু বইয়ের প্রথম কয়েক পেজ (১০%, কমপক্ষে ৩, সর্বোচ্চ ১০ পেজ)
-// পুরো PDF অতিথির কাছে যায় না, তাই রিলোড করেও পুরো বই পাওয়া যায় না
+// ফ্রি প্রিভিউ: লগইন ছাড়া শুধু বইয়ের প্রথম ১০ পেজ পড়া যাবে
+// পুরো PDF অতিথির কাছে যায় না, তাই রিলোড করেও ১০ পেজের বেশি পাওয়া যায় না
+// মোট পেজসংখ্যা হেডারে যায়, যাতে রিডারে পুরো বইয়ের পেজসংখ্যা দেখানো যায়
 app.get('/api/preview/:bookId',wrap(async(q,r)=>{const b=await Q1('select id,pdf,preview from books where id=$1',[q.params.bookId]);
  if(!b)return r.sendStatus(404);
- if(b.preview){const f=await Q1('select data from files where id=$1',[b.preview]);
-  if(f)return r.set({'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store'}).send(f.data)}
  const src=await Q1('select data from files where id=$1',[b.pdf]);if(!src)return r.sendStatus(404);
- const doc=await PDFDocument.load(src.data),total=doc.getPageCount();
- const n=Math.max(1,Math.min(total,Math.max(3,Math.min(10,Math.ceil(total/10)))));
+ const doc=await PDFDocument.load(src.data),total=doc.getPageCount(),n=Math.min(10,total);
+ const head={'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store','X-Total-Pages':String(total)};
+ // আগের তৈরি প্রিভিউ ঠিক ১০ পেজের হলেই সেটা ব্যবহার করা হবে, নাহলে নতুন করে বানানো হবে
+ if(b.preview){const f=await Q1('select data from files where id=$1',[b.preview]);
+  if(f&&(await PDFDocument.load(f.data)).getPageCount()===n)return r.set(head).send(f.data)}
  const out=await PDFDocument.create();(await out.copyPages(doc,[...Array(n).keys()])).forEach(pg=>out.addPage(pg));
  const buf=Buffer.from(await out.save()),pid=nid();
  await Q("insert into files(id,data,type,kind) values($1,$2,'application/pdf','preview')",[pid,buf]);
- await Q('update books set preview=$1 where id=$2',[pid,b.id]);
- r.set({'Content-Type':'application/pdf','Content-Disposition':'inline','Cache-Control':'no-store'}).send(buf)}));
+ await Q('update books set preview=$1 where id=$2',[pid,b.id]);await delFile(b.preview);
+ r.set(head).send(buf)}));
 
 app.get('/api/download/:bookId',auth,wrap(async(q,r)=>{const b=await Q1('select id,price,pdf from books where id=$1',[q.params.bookId]);if(!b)return r.sendStatus(404);
  if(b.price===0&&q.user.role!=='admin')return r.status(403).json({error:'ফ্রি বই শুধু অনলাইনে পড়া যাবে'});
